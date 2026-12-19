@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Modal from "@/components/General/Modal";
-import { getUpcomingEvents } from "@/lib/data";
 import Link from "next/link";
 
 const POPUP_KEY = "kapdem_popup_last_seen";
@@ -77,9 +76,12 @@ const CountdownBoxes = ({ targetDate }: { targetDate: string }) => {
 export default function HomePopup({
   lang,
   labels,
+  upcomingEvents,
 }: {
   lang: string;
   labels: Record<string, any>;
+  // Sunucuda çekilip prop olarak gelir; istemciden server action çağrılmaz.
+  upcomingEvents: any[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [events, setEvents] = useState<any[]>([]);
@@ -94,18 +96,16 @@ export default function HomePopup({
     }
 
     if (shouldShowPopup()) {
-      getUpcomingEvents().then((UpcomingEvents) => {
-        const all = Array.isArray(UpcomingEvents.data) ? UpcomingEvents.data : [];
-        // Sadece en yakın etkinliği göster
-        const sorted = all
-          .filter((e: any) => e.startDate && new Date(e.startDate) > new Date())
-          .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-        setEvents(sorted.length > 0 ? [sorted[0]] : all.length > 0 ? [all[0]] : []);
-        setIsOpen(sorted.length > 0 || all.length > 0);
-        localStorage.setItem(POPUP_KEY, Date.now().toString());
-      });
+      const all = Array.isArray(upcomingEvents) ? upcomingEvents : [];
+      // Sadece en yakın etkinliği göster
+      const sorted = all
+        .filter((e: any) => e.startDate && new Date(e.startDate) > new Date())
+        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+      setEvents(sorted.length > 0 ? [sorted[0]] : all.length > 0 ? [all[0]] : []);
+      setIsOpen(sorted.length > 0 || all.length > 0);
+      localStorage.setItem(POPUP_KEY, Date.now().toString());
     }
-  }, []);
+  }, [upcomingEvents]);
 
   if (!isOpen) return null;
 
