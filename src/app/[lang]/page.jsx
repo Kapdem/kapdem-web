@@ -108,6 +108,17 @@ async function EventsSection({ lang }) {
   );
 }
 
+async function HomePopupSection({ lang, labels }) {
+  const upcomingEvents = await getUpcomingEvents();
+  return (
+    <HomePopup
+      lang={lang}
+      labels={labels}
+      upcomingEvents={upcomingEvents?.data || []}
+    />
+  );
+}
+
 async function VideoSectionWrapper({ lang }) {
   const dict = await getDictionary(lang);
   return <VideoSection dict={dict} lang={lang} />;
@@ -145,7 +156,9 @@ export default async function Page({ params }) {
 
   return (
     <>
-      <HomePopup lang={lang} labels={labels} />
+      <Suspense fallback={null}>
+        <HomePopupSection lang={lang} labels={labels} />
+      </Suspense>
       <div className="max-w-full w-full mx-auto space-y-12 mt-24">
         {/* HeroSlider: sadece getPosts bekler, çok hızlı görünür */}
         <Suspense
