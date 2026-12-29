@@ -102,7 +102,7 @@ const ResearchCard = async ({
         {accessTier && (
           <div className="absolute top-4 left-4">
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/95 text-slate-700 backdrop-blur-sm shadow-sm border border-white/20">
-              {accessTier === "PREMIUM" ? "Premium" : dict?.free || "Ücretsiz"}
+              {accessTier === "FREE" ? dict?.free || "Ücretsiz" : "Premium"}
             </span>
           </div>
         )}

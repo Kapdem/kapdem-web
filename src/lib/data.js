@@ -1,6 +1,7 @@
 "use server";
 
 import { fetchInstance } from "../utils/fetch";
+import { isMissing } from "../utils/backendResult";
 
 export const getProfile = async () => {
   try {
@@ -71,14 +72,11 @@ export const getAvailableAuthors = async () => {
   }
 };
 
+// Yazar yoksa null döner (sayfa 404 verir). Backend hatasında fırlatır (sayfa error.tsx gösterir).
 export const getAuthorById = async (id) => {
-  try {
-    const response = await fetchInstance(`/users/author/${id}`);
-    return response;
-  } catch (error) {
-    console.error("Author fetch error:", error);
-    return { data: null, message: "Author could not be loaded" };
-  }
+  const response = await fetchInstance(`/users/author/${id}`);
+  if (isMissing(response, "Yazar")) return null;
+  return response;
 };
 
 export const getAllSpecialFile = async (lang) => {
