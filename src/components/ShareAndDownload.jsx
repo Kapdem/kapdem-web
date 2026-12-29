@@ -28,11 +28,7 @@ export default function ShareAndDownload({ blogPost, dict }) {
       return;
     }
 
-    if (
-      blogPost.accessTier === "PAID" &&
-      blogPost.preview &&
-      !blogPost.preview.hasAccess
-    ) {
+    if (blogPost.preview?.hasAccess === false) {
       setModalMessageType("access");
       setShowLoginModal(true);
       return;

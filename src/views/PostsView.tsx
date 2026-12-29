@@ -233,23 +233,13 @@ export default function PostView({ post, dict, lang }) {
     categories: post?.categories || [],
     translations: post?.translations,
     audioFile: post?.audioFile,
-    preview: post?.preview || {
-      hasAccess: post?.accessTier === "FREE",
-      message:
-        lang === "tr"
-          ? "Bu i\u00e7eri\u011fi okumak i\u00e7in \u00fcyelik gereklidir."
-          : "Subscription is required to read this content.",
-      previewContent: (
-        langData?.content?.html || post?.content?.html
-      )?.substring(0, 200),
-    },
+    // preview yalnızca backend kullanıcının erişimi olmadığına karar verdiyse
+    // gelir (tam metin o durumda hiç gönderilmez). Yoksa yazı tamamen okunabilir.
+    preview: post?.preview || null,
   };
 
   const categoryLabel = translateCategories(blogPost.categories, lang);
-  const isPremiumLocked =
-    blogPost.accessTier === "PAID" &&
-    blogPost.preview &&
-    !blogPost.preview.hasAccess;
+  const isPremiumLocked = blogPost.preview?.hasAccess === false;
 
   return (
     <>
@@ -308,10 +298,12 @@ export default function PostView({ post, dict, lang }) {
               <ReadingModeButton slug={blogPost.slug} label={dict?.readMode} />
             </div>
           </div>
-          <div className="flex flex-col gap-6">
-            <SoundWaveLoader dict={dict} blogPost={blogPost} />
-          </div>
-          {post?.link && (
+          {!isPremiumLocked && (
+            <div className="flex flex-col gap-6">
+              <SoundWaveLoader dict={dict} blogPost={blogPost} />
+            </div>
+          )}
+          {post?.link && !isPremiumLocked && (
             <div className="mb-6 p-4">{renderLinkEmbed(post.link, 152)}</div>
           )}
           <div className="mt-8">
@@ -354,10 +346,12 @@ export default function PostView({ post, dict, lang }) {
                 />
               </div>
             </div>
-            <div className="mb-6">
-              <SoundWaveLoader dict={dict} blogPost={blogPost} />
-            </div>
-            {post?.link && (
+            {!isPremiumLocked && (
+              <div className="mb-6">
+                <SoundWaveLoader dict={dict} blogPost={blogPost} />
+              </div>
+            )}
+            {post?.link && !isPremiumLocked && (
               <div className="mb-6">{renderLinkEmbed(post.link, 232)}</div>
             )}
             <ExcerptDropdown

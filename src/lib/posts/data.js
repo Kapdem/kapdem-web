@@ -1,6 +1,7 @@
 "use server";
 import { cache } from "react";
 import { fetchInstance } from "../../utils/fetch";
+import { isMissing } from "../../utils/backendResult";
 
 const S3_URL = process.env.NEXT_PUBLIC_S3_URL || "";
 
@@ -42,71 +43,44 @@ export const getPosts = cache(async (lang) => {
     return [];
   }
 });
-export const getPostDetails = cache(async (slug) => {
-  try {
-    const res = await fetchInstance(`/posts/slug/${slug}`, {
-      method: "GET",
-    });
+// Kapak ve galeri görsellerindeki S3 anahtarlarını tam URL'ye çevirir.
+const withS3Urls = (res) => {
+  const s3Prefix = "https://kapdem.s3.eu-central-1.amazonaws.com/";
+  const toUrl = (img) =>
+    typeof img === "string" &&
+    !img.startsWith(s3Prefix) &&
+    !img.startsWith("http")
+      ? s3Prefix + img
+      : img;
 
-    const s3Prefix = "https://kapdem.s3.eu-central-1.amazonaws.com/";
-
-    if (res && res.coverImage) {
-      if (
-        !res.coverImage.startsWith(s3Prefix) &&
-        !res.coverImage.startsWith("http")
-      ) {
-        res.coverImage = s3Prefix + res.coverImage;
-      }
-    }
-
-    // Process galleryImages if exists
-    if (res && res.galleryImages && Array.isArray(res.galleryImages)) {
-      res.galleryImages = res.galleryImages.map((img) => {
-        if (!img.startsWith(s3Prefix) && !img.startsWith("http")) {
-          return s3Prefix + img;
-        }
-        return img;
-      });
-    }
-
-    return res;
-  } catch (error) {
-    return null;
+  if (res && res.coverImage) {
+    res.coverImage = toUrl(res.coverImage);
   }
+  if (res && Array.isArray(res.galleryImages)) {
+    res.galleryImages = res.galleryImages.map(toUrl);
+  }
+  return res;
+};
+
+// İçerik yoksa null döner (sayfa 404 verir). Backend hatasında fırlatır (sayfa error.tsx gösterir).
+// withAuth: giriş yapmış üyenin token'ı gönderilir; backend ücretli/premium
+// üyeye tam metni, diğerlerine yalnızca önizlemeyi döndürür.
+export const getPostDetails = cache(async (slug) => {
+  const res = await fetchInstance(`/posts/slug/${slug}`, {
+    method: "GET",
+    withAuth: true,
+    cache: "no-store",
+  });
+  if (isMissing(res, "Yazı")) return null;
+  return withS3Urls(res);
 });
 
 export const getEventDetails = async (slug) => {
-  try {
-    const res = await fetchInstance(`/events/slug/${slug}`, {
-      method: "GET",
-    });
-
-    const s3Prefix = "https://kapdem.s3.eu-central-1.amazonaws.com/";
-
-    if (res && res.coverImage) {
-      if (
-        !res.coverImage.startsWith(s3Prefix) &&
-        !res.coverImage.startsWith("http")
-      ) {
-        res.coverImage = s3Prefix + res.coverImage;
-      }
-    }
-
-    // Process galleryImages if exists
-    if (res && res.galleryImages && Array.isArray(res.galleryImages)) {
-      res.galleryImages = res.galleryImages.map((img) => {
-        if (!img.startsWith(s3Prefix) && !img.startsWith("http")) {
-          return s3Prefix + img;
-        }
-        return img;
-      });
-    }
-
-    return res;
-  } catch (error) {
-    console.error("Error fetching event details:", error);
-    return null;
-  }
+  const res = await fetchInstance(`/events/slug/${slug}`, {
+    method: "GET",
+  });
+  if (isMissing(res, "Etkinlik")) return null;
+  return withS3Urls(res);
 };
 
 export const getPostByCategory = async (
@@ -276,36 +250,34 @@ export const findUpcomingEvents = async () => {
   }
 };
 
+// Yazar yoksa null ya da boş liste döner (sayfa 404 verir). Backend hatasında fırlatır.
 export const getPostByUsername = async (username) => {
-  try {
-    const res = await fetchInstance(`/posts/author/name/${username}`, {
-      method: "GET",
+  const res = await fetchInstance(`/posts/author/name/${username}`, {
+    method: "GET",
+  });
+  if (isMissing(res, "Yazarın yazıları")) return null;
+
+  const s3Prefix = "https://kapdem.s3.eu-central-1.amazonaws.com/";
+
+  if (Array.isArray(res?.posts)) {
+    res.posts = res.posts.map((post) => {
+      if (
+        post.coverImage &&
+        !post.coverImage.startsWith(s3Prefix) &&
+        !post.coverImage.startsWith("http")
+      ) {
+        return {
+          ...post,
+          coverImage: s3Prefix + post.coverImage.replace(/^\/+/, ""),
+        };
+      }
+      return post;
     });
 
-    const s3Prefix = "https://kapdem.s3.eu-central-1.amazonaws.com/";
-
-    if (Array.isArray(res?.posts)) {
-      res.posts = res.posts.map((post) => {
-        if (
-          post.coverImage &&
-          !post.coverImage.startsWith(s3Prefix) &&
-          !post.coverImage.startsWith("http")
-        ) {
-          return {
-            ...post,
-            coverImage: s3Prefix + post.coverImage.replace(/^\/+/, ""),
-          };
-        }
-        return post;
-      });
-
-      return res.posts;
-    }
-
-    return res.posts || null;
-  } catch (error) {
-    return null;
+    return res.posts;
   }
+
+  return res?.posts || null;
 };
 
 export const getFeaturedPosts = async (lang) => {

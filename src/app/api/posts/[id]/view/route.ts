@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBotUserAgent } from "../../../../../lib/botUserAgent";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  // Botlar, kimliksiz istekler ve başka sitelerden tetiklenen istekler sayılmaz.
+  // (Sec-Fetch-Site göndermeyen eski tarayıcılar engellenmez.)
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (
+    isBotUserAgent(request.headers.get("user-agent")) ||
+    (fetchSite !== null && fetchSite !== "same-origin")
+  ) {
+    return NextResponse.json({ counted: false });
+  }
+
   try {
     const { id } = await params;
 

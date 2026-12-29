@@ -4,7 +4,6 @@ import "@/utils/revert.css";
 
 import React from "react";
 
-const PREVIEW_LENGTH = 300;
 const YOUTUBE_REGEX = /(?:v=|youtu.be\/|embed\/)([\w-]{11})/;
 
 const PROSE_CLASSES = [].join(" ");
@@ -45,32 +44,19 @@ const getContentFromObject = (content) => {
   );
 };
 
-const truncateContent = (content, length = PREVIEW_LENGTH) => {
-  if (!content) return null;
-
-  const text = typeof content === "string" ? content : content.html;
-  if (text.length <= length) return text;
-
-  return text.substring(0, length).trim() + "...";
-};
-
 export default function PostContent({
   postData,
   className = "",
   tag = "article",
 }) {
   const getDisplayContent = () => {
-    const isRestricted =
-      postData.accessTier === "PAID" &&
-      postData.preview &&
-      !postData.preview.hasAccess;
+    // Backend, kullanıcının seviyesi yetmeyen yazıda (PAID, PREMIUM, ADMIN...)
+    // tam metin yerine preview gönderir; kilit kararı yalnızca ona göre verilir.
+    const isRestricted = postData.preview?.hasAccess === false;
 
     if (isRestricted) {
       const preview = getContentFromObject(postData.preview.previewContent);
       if (preview) return preview;
-
-      const truncated = truncateContent(postData.content);
-      if (truncated) return truncated;
 
       return "<p class='text-gray-500 italic'>Önizleme içeriği mevcut değil</p>";
     }
